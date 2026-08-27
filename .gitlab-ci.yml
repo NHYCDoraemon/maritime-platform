@@ -1,9 +1,25 @@
-# 构建 Java 17 Maven 多模块 (15 modules), 产物 = 全部模块 jar
+# 构建 Java 17 Maven 多模块, 产物 = 全部模块 jar
 image: maven:3.9-eclipse-temurin-17
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=/builds/$CI_PROJECT_PATH/.m2/repository"
-  MAVEN_CLI_OPTS: "-B -ntp"
+  # pom 里的 GitHub Packages 仓库在本网络被黑洞 (TCP 通无数据, maven 无超时永久挂起)
+  # → 镜像劫持到 aliyun (本地已 install 的平台构件不走远程; 其余走 central/aliyun)
+  MAVEN_CLI_OPTS: "-B -ntp -s /tmp/m2-settings.xml -Daether.connection.timeout=15000 -Daether.socket.timeout=60000"
+
+before_script:
+  - |
+    cat > /tmp/m2-settings.xml <<'XML'
+    <settings>
+      <mirrors>
+        <mirror>
+          <id>aliyun-gh</id>
+          <mirrorOf>github,github-process-engine</mirrorOf>
+          <url>https://maven.aliyun.com/repository/public</url>
+        </mirror>
+      </mirrors>
+    </settings>
+    XML
 
 cache:
   key: $CI_PROJECT_NAME
@@ -13,7 +29,7 @@ cache:
 build:
   stage: build
   script:
-    # -Dmaven.test.skip=true: 跳过测试编译+运行 (平台模块测试依赖外部环境, 先保证产物)
+    # -Dmaven.test.skip=true: 跳过测试编译+运行 (先保证产物; 需要时改回 package)
     - mvn $MAVEN_CLI_OPTS clean package -Dmaven.test.skip=true
   artifacts:
     paths:
