@@ -1,0 +1,22 @@
+# 构建 Java 17 Maven 多模块 (15 modules), 产物 = 全部模块 jar
+image: maven:3.9-eclipse-temurin-17
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=/builds/$CI_PROJECT_PATH/.m2/repository"
+  MAVEN_CLI_OPTS: "-B -ntp"
+
+cache:
+  key: $CI_PROJECT_NAME
+  paths:
+    - .m2/repository
+
+build:
+  stage: build
+  script:
+    # -Dmaven.test.skip=true: 跳过测试编译+运行 (平台模块测试依赖外部环境, 先保证产物)
+    - mvn $MAVEN_CLI_OPTS clean package -Dmaven.test.skip=true
+  artifacts:
+    paths:
+      - "**/target/*.jar"
+    expire_in: 30 days
+    when: on_success
