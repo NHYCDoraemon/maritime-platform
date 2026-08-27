@@ -18,5 +18,4 @@ build:
   artifacts:
     paths:
       - "**/target/*.jar"
-    expire_in: 30 days
     when: on_success
