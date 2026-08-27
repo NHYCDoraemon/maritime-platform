@@ -30,7 +30,7 @@ build:
   stage: build
   script:
     # -Dmaven.test.skip=true: 跳过测试编译+运行 (先保证产物; 需要时改回 package)
-    - mvn $MAVEN_CLI_OPTS clean package -Dmaven.test.skip=true
+    - mvn $MAVEN_CLI_OPTS -T 1C clean package -Dmaven.test.skip=true
   artifacts:
     paths:
       - "**/target/*.jar"
