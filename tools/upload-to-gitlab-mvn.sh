@@ -25,7 +25,7 @@
 set -euo pipefail
 
 VERSION="${1:?用法: $0 <version> [gitlab-base-url] [user]}"
-BASE_URL="${2:-https://gitlab.tozoa.com.cn/api/v4/projects/3/packages/maven}"
+BASE_URL="${2:-https://gitlab.tozoa.com.cn/maritime/maritime-platform/-/packages/maven}"
 AUTH_USER="${3:-}"
 
 REPO_ROOT="$HOME/.m2/repository/com/maritime/platform"
@@ -56,7 +56,7 @@ fi
 [[ -n "$AUTH_USER" && -n "$TOKEN" ]] || { echo "缺少用户名/令牌" >&2; exit 1; }
 
 # --- 收集并上传 ---
-if [[ ! -d "$REPO_ROOT/$VERSION" ]]; then
+if ! find "$REPO_ROOT" -maxdepth 2 -type d -name "$VERSION" 2>/dev/null | grep -q .; then
   echo "错误: $REPO_ROOT 下没有版本 $VERSION 的平台件。" >&2
   echo "请先执行: mvn -B -ntp -DskipTests install" >&2
   exit 1
