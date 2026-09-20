@@ -25,7 +25,7 @@
 set -euo pipefail
 
 VERSION="${1:?用法: $0 <version> [gitlab-base-url] [user]}"
-BASE_URL="${2:-https://gitlab.tozoa.com.cn/maritime/maritime-platform/-/packages/maven}"
+BASE_URL="${2:-https://gitlab.tozoa.com.cn/api/v4/projects/2/packages/maven}"
 AUTH_USER="${3:-}"
 
 REPO_ROOT="$HOME/.m2/repository/com/maritime/platform"

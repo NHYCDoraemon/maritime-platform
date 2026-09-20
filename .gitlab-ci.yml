@@ -35,3 +35,22 @@ build:
     paths:
       - "**/target/*.jar"
     when: on_success
+
+# 手动: 把本次构建的平台件发布到本项目 maven 包仓库 (projects/2),
+# 供消费方 (process-engine / iam-center / todo-center / nav-assure-service)
+# 解析 com.maritime.platform:*。
+# 前置: 项目 CI 变量 MAVEN_PAT (对本项目 packages 有 write 的 PAT)。
+upload-maven:
+  stage: build
+  image: maven:3.9-eclipse-temurin-17
+  needs: []
+  when: manual
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  variables:
+    GITLAB_MAVEN_PAT: $MAVEN_PAT
+  script:
+    - mvn $MAVEN_CLI_OPTS install -Dmaven.test.skip=true
+    - VERSION=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.version | tail -1)
+    - ./tools/upload-to-gitlab-mvn.sh "$VERSION" "http://gitlab-intranet/api/v4/projects/2/packages/maven" root
+    - echo "published platform $VERSION -> gitlab maven packages (projects/2)"
