@@ -28,8 +28,18 @@ VERSION="${1:?用法: $0 <version> [gitlab-base-url] [user]}"
 BASE_URL="${2:-https://gitlab.tozoa.com.cn/api/v4/projects/2/packages/maven}"
 AUTH_USER="${3:-}"
 
-REPO_ROOT="$HOME/.m2/repository/com/maritime/platform"
+# 仓库根 = maven 实际 localRepository (本地默认 ~/.m2/repository;
+# CI 里由 -Dmaven.repo.local 改到 /builds/.../.m2, 不能写死 $HOME)。
+# 允许 REPO_ROOT 显式覆盖; 否则问 maven, 最后回退 $HOME/.m2/repository。
+LOCAL_REPO=""
+if command -v mvn >/dev/null 2>&1; then
+  LOCAL_REPO=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=settings.localRepository 2>/dev/null | tail -1)
+fi
+REPO_ROOT="${REPO_ROOT:-${LOCAL_REPO:-$HOME/.m2/repository}/com/maritime/platform}"
+# rel 前缀 = localRepository 目录 (REPO_ROOT 去掉 /com/maritime/platform)
+LOCAL_REPO_DIR="${REPO_ROOT%/com/maritime/platform}"
 SETTINGS="$HOME/.m2/settings.xml"
+echo "REPO_ROOT=$REPO_ROOT (version=$VERSION)"
 
 # --- 认证 ---
 if [[ -n "${GITLAB_MAVEN_PAT:-}" ]]; then
@@ -64,7 +74,7 @@ fi
 
 count=0
 while IFS= read -r -d '' f; do
-  rel="${f#"$HOME/.m2/repository/"}"   # com/maritime/platform/<artifact>/<version>/<file>
+  rel="${f#"$LOCAL_REPO_DIR/"}"   # com/maritime/platform/<artifact>/<version>/<file>
   echo "PUT $rel"
   curl -fSs --fail -u "$AUTH_USER:$TOKEN" \
     -X PUT --data-binary "@${f}" "$BASE_URL/$rel"
