@@ -86,7 +86,8 @@ public class RequestLogFilter extends OncePerRequestFilter {
             filterChain.doFilter(effectiveRequest, effectiveResponse);
         } finally {
             long duration = System.currentTimeMillis() - start;
-            String query = request.getQueryString();
+            // 日志里解码 percent-encoding (中文参数可读); 解码失败回退原文
+            String query = decodeQuery(request.getQueryString());
             int status = response.getStatus();
             try {
                 if (enabled) {
@@ -131,6 +132,39 @@ public class RequestLogFilter extends OncePerRequestFilter {
         return "POST".equalsIgnoreCase(method)
                 || "PUT".equalsIgnoreCase(method)
                 || "PATCH".equalsIgnoreCase(method);
+    }
+
+    /**
+     * URL-decodes the query string per parameter so logs show human-readable
+     * values (e.g. Chinese directory names) instead of percent-encoding.
+     * Falls back to the raw string if any segment is not valid encoded form.
+     */
+    static String decodeQuery(String query) {
+        if (query == null || query.isEmpty()) {
+            return query;
+        }
+        try {
+            StringBuilder sb = new StringBuilder(query.length());
+            for (String pair : query.split("&")) {
+                int eq = pair.indexOf('=');
+                if (eq < 0) {
+                    sb.append(urlDecode(pair));
+                } else {
+                    sb.append(urlDecode(pair.substring(0, eq)))
+                            .append('=')
+                            .append(urlDecode(pair.substring(eq + 1)));
+                }
+                sb.append('&');
+            }
+            sb.setLength(sb.length() - 1);
+            return sb.toString();
+        } catch (IllegalArgumentException e) {
+            return query;
+        }
+    }
+
+    private static String urlDecode(String value) {
+        return java.net.URLDecoder.decode(value, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private void putBodyMdc(String key, byte[] content, String contentType,

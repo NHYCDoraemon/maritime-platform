@@ -261,6 +261,34 @@ class RequestLogFilterTest {
         assertThat(lastEvent().getMDCPropertyMap()).containsEntry("requestBody", "plain");
     }
 
+    @Test
+    void getQueryIsUrlDecodedInLog() throws Exception {
+        filter = new RequestLogFilter(true, true, 512);
+        request.setMethod("GET");
+        request.setRequestURI("/api/process-definitions/page");
+        request.setQueryString(
+                "latestPerKey=true&page=1&pageSize=50&includeContent=false"
+                        + "&directory=%E7%BB%BC%E5%90%88%E4%BA%8B%E5%8A%A1");
+        filter.doFilter(request, response, chain);
+
+        assertThat(lastEvent().getMDCPropertyMap()).containsEntry(
+                "requestQuery",
+                "latestPerKey=true&page=1&pageSize=50&includeContent=false&directory=综合事务");
+        assertThat(lastEvent().getFormattedMessage())
+                .contains("directory=综合事务");
+    }
+
+    @Test
+    void decodeQueryKeepsRawOnInvalidEncoding() {
+        assertThat(RequestLogFilter.decodeQuery("a=%E7%BB%BC&b=1")).isEqualTo("a=综&b=1");
+        // %zz is not a valid escape -> fall back to the raw string
+        assertThat(RequestLogFilter.decodeQuery("a=%zz&b=1")).isEqualTo("a=%zz&b=1");
+        // flag-only params (no '=') are decoded too
+        assertThat(RequestLogFilter.decodeQuery("verbose")).isEqualTo("verbose");
+        assertThat(RequestLogFilter.decodeQuery(null)).isNull();
+        assertThat(RequestLogFilter.decodeQuery("")).isEmpty();
+    }
+
     /** Chain that simulates a controller writing a response through the wrapper. */
     private FilterChain chainThatWritesResponse(int status, String contentType, byte[] body) {
         return (req, res) -> {
