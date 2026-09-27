@@ -6,7 +6,7 @@
 
     <groupId>com.maritime.platform</groupId>
     <artifactId>platform-bom</artifactId>
-    <version>1.0.12</version>
+    <version>1.0.13</version>
     <packaging>pom</packaging>
     <name>platform-bom</name>
     <description>BOM for maritime-platform: import this to manage all platform-common-* and iam-sdk versions</description>
